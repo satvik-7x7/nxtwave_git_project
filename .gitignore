@@ -1,0 +1,26 @@
+# Ignore Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Ignore virtual environment
+venv/
+env/
+.venv/
+
+# Ignore ChromaDB data (generated)
+chroma_db/
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore model cache (downloaded at runtime)
+.cache/
