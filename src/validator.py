@@ -45,7 +45,7 @@ class AnswerValidator:
         
         # Load model if not provided
         if model is None and TRANSFORMERS_AVAILABLE:
-            self._load_model(model_name or "Qwen/Qwen2.5-7B-Instruct")
+            self._load_model(model_name or "Qwen/Qwen2.5-1.5B-Instruct")
     
     def _get_default_system_prompt(self) -> str:
         return """You are a STRICT VALIDATOR for insurance policy coverage answers.

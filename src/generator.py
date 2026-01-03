@@ -22,8 +22,9 @@ except ImportError:
 class AnswerGenerator:
     """Generates coverage decisions using a local LLM."""
     
-    # Default model - quantized for efficiency
-    DEFAULT_MODEL = "Qwen/Qwen2.5-7B-Instruct"
+    # Use 1.5B model for faster inference on CPU
+    # 7B is too slow without GPU
+    DEFAULT_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
     
     def __init__(self, model_name: str = None, use_quantization: bool = True):
         """
