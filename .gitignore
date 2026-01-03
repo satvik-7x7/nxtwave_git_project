@@ -12,6 +12,9 @@ env/
 # Ignore ChromaDB data (generated)
 chroma_db/
 
+# Ignore user data (persistence)
+data/
+
 # Ignore IDE files
 .vscode/
 .idea/
