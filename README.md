@@ -10,46 +10,47 @@ pinned: true
 license: mit
 ---
 
-# Coverage & Claims Copilot
+# 🛡️ Coverage & Claims Copilot
 
-A fully auditable AI system that answers "Am I covered?" using only policy clauses — and refuses to hallucinate.
-
-## 🚀 Quick Start
-
-1. **Get a free Hugging Face API token** (1000 requests/day, no credit card):
-   - Go to https://huggingface.co/settings/tokens
-   - Create a new token with "Read" access
-   - Copy the token
-
-2. **Upload your insurance policy PDF**
-
-3. **Paste your HF token** in the sidebar
-
-4. **Ask coverage questions** and get clause-cited answers!
+Auditable AI that answers "Am I covered?" using only policy clauses — refuses to hallucinate.
 
 ## Features
 
-- 🤖 **Powered by Qwen2.5-72B** via HF Inference API (free tier)
-- 📄 **PDF Policy Ingestion**: Clause-level extraction
-- 🔍 **Semantic Search**: Find relevant clauses using embeddings
-- ✅ **Validated Answers**: Rule-based verification
-- 🚫 **Hard Refusal**: Refuses when evidence is insufficient
-- 🔒 **Auditable**: Every answer cites specific clauses
+- 🔐 **User Authentication** - bcrypt password hashing
+- 💾 **Data Persistence** - Policies survive refresh
+- 🔒 **User Isolation** - Each user sees only their data
+- 📋 **Audit Trail** - All queries logged
+- 🤖 **Qwen2.5-72B** via HF Inference API
+
+## Quick Start
+
+1. **Create account** or login
+2. **Get HF API token** (free): https://huggingface.co/settings/tokens
+3. **Upload policy PDF** 
+4. **Ask questions** - get cited answers
 
 ## Architecture
 
 ```
-Policy PDF → Clause Chunking → Embeddings → Vector Store
-                                                ↓
-User Query → Retrieval → HF API (Qwen 72B) → Validator → Response
-                                                  ↓
-                                            FAIL → Hard Refusal
+User Auth → Policy Upload → Persist PDF + Chunks
+                               ↓
+Query → Retrieve → HF API → Validate → Log → Response
 ```
 
-## Tech Stack
+## Storage
 
-- **LLM**: Qwen2.5-72B-Instruct (via HF Inference API)
-- **Embeddings**: sentence-transformers (all-MiniLM-L6-v2)
-- **Vector Store**: ChromaDB
-- **PDF Processing**: PyMuPDF
-- **UI**: Streamlit
+```
+data/
+├── app.db                     # SQLite: users, policies, logs
+├── policies/{user_id}/*.pdf   # Isolated per user
+├── chunks/{user_id}/*.json    # Clause JSON
+└── vectorstore/               # ChromaDB
+```
+
+## Security
+
+- ✅ bcrypt password hashing
+- ✅ User-isolated file storage
+- ✅ PII warning on upload
+- ✅ Query audit logging
+- ✅ Hard refusal policy
