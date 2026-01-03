@@ -1,8 +1,8 @@
 """
 Generator Module
 
-LLM-based answer generator for coverage decisions.
-Optimized for CPU inference on HF Spaces.
+Uses Hugging Face Inference API for high-quality coverage decisions.
+Free tier: 1000 requests/day, no credit card needed.
 """
 
 import json
@@ -11,35 +11,41 @@ import os
 from typing import List, Optional
 from pathlib import Path
 
-# Try to import transformers
+# Try to import huggingface_hub
 try:
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    TRANSFORMERS_AVAILABLE = True
+    from huggingface_hub import InferenceClient
+    HF_AVAILABLE = True
 except ImportError:
-    TRANSFORMERS_AVAILABLE = False
+    HF_AVAILABLE = False
 
 
 class AnswerGenerator:
-    """Generates coverage decisions using a local LLM."""
+    """Generates coverage decisions using HF Inference API."""
     
-    # Use 0.5B model - smallest Qwen, fast on CPU
-    DEFAULT_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
+    # Use Qwen2.5-72B via API - powerful and fast
+    DEFAULT_MODEL = "Qwen/Qwen2.5-72B-Instruct"
     
-    def __init__(self, model_name: str = None):
+    def __init__(self, model_name: str = None, api_token: str = None):
         """
-        Initialize the generator with a local LLM.
+        Initialize the generator with HF Inference API.
         
         Args:
             model_name: Hugging Face model identifier
+            api_token: HF API token (optional, uses HF_TOKEN env var if not provided)
         """
-        if not TRANSFORMERS_AVAILABLE:
+        if not HF_AVAILABLE:
             raise ImportError(
-                "transformers and torch are required. "
-                "Install with: pip install transformers torch"
+                "huggingface_hub is required. "
+                "Install with: pip install huggingface_hub"
             )
         
         self.model_name = model_name or self.DEFAULT_MODEL
+        
+        # Get API token from parameter or environment
+        self.api_token = api_token or os.environ.get("HF_TOKEN")
+        
+        # Initialize client
+        self.client = InferenceClient(token=self.api_token)
         
         # Load system prompt
         prompt_path = Path(__file__).parent.parent / "prompts" / "generator_system.txt"
@@ -48,8 +54,7 @@ class AnswerGenerator:
         else:
             self.system_prompt = self._get_default_system_prompt()
         
-        # Load model and tokenizer
-        self._load_model()
+        print(f"Using HF Inference API with model: {self.model_name}")
     
     def _get_default_system_prompt(self) -> str:
         return """You are a policy coverage assistant.
@@ -68,42 +73,9 @@ OUTPUT FORMAT (STRICT JSON ONLY):
 
 Remember: When in doubt, choose UNKNOWN. Never guess or infer."""
     
-    def _load_model(self):
-        """Load the model and tokenizer optimized for CPU."""
-        print(f"Loading model: {self.model_name}")
-        
-        # Detect device
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        print(f"Using device: {device}")
-        
-        # Load model - no quantization for CPU (doesn't help)
-        if device == "cuda":
-            self.model = AutoModelForCausalLM.from_pretrained(
-                self.model_name,
-                torch_dtype=torch.float16,
-                device_map="auto",
-                trust_remote_code=True
-            )
-        else:
-            # CPU: use float32 for stability, no device_map
-            self.model = AutoModelForCausalLM.from_pretrained(
-                self.model_name,
-                torch_dtype=torch.float32,
-                trust_remote_code=True
-            )
-            self.model = self.model.to(device)
-        
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            self.model_name,
-            trust_remote_code=True
-        )
-        
-        self.device = device
-        print("Model loaded successfully")
-    
     def generate(self, query: str, formatted_clauses: str) -> dict:
         """
-        Generate a coverage decision.
+        Generate a coverage decision using HF Inference API.
         
         Args:
             query: User's question
@@ -118,33 +90,29 @@ Remember: When in doubt, choose UNKNOWN. Never guess or infer."""
             {"role": "user", "content": f"Policy Clauses:\n{formatted_clauses}\n\nQuestion:\n{query}"}
         ]
         
-        # Apply chat template
-        prompt = self.tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True
-        )
-        
-        # Tokenize
-        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
-        
-        # Generate with deterministic settings
-        with torch.no_grad():
-            outputs = self.model.generate(
-                **inputs,
-                max_new_tokens=300,
-                do_sample=False,
-                pad_token_id=self.tokenizer.eos_token_id
+        try:
+            # Call HF Inference API
+            response = self.client.chat_completion(
+                messages=messages,
+                model=self.model_name,
+                max_tokens=500,
+                temperature=0.0
             )
-        
-        # Decode response
-        response = self.tokenizer.decode(
-            outputs[0][inputs['input_ids'].shape[1]:],
-            skip_special_tokens=True
-        )
-        
-        # Parse JSON from response
-        return self._parse_response(response)
+            
+            # Extract response text
+            response_text = response.choices[0].message.content
+            
+            # Parse JSON from response
+            return self._parse_response(response_text)
+            
+        except Exception as e:
+            print(f"API Error: {e}")
+            return {
+                "decision": "UNKNOWN",
+                "reason": f"Error calling inference API: {str(e)}",
+                "citations": [],
+                "_error": str(e)
+            }
     
     def _parse_response(self, response: str) -> dict:
         """Parse JSON response from the model."""
@@ -157,6 +125,12 @@ Remember: When in doubt, choose UNKNOWN. Never guess or infer."""
         except json.JSONDecodeError:
             pass
         
+        # Fallback: try to parse the whole response
+        try:
+            return json.loads(response)
+        except:
+            pass
+        
         # Return error response if parsing fails
         return {
             "decision": "UNKNOWN",
@@ -167,7 +141,7 @@ Remember: When in doubt, choose UNKNOWN. Never guess or infer."""
 
 
 class MockGenerator:
-    """Mock generator for testing without loading the full model."""
+    """Mock generator for testing without API calls."""
     
     def __init__(self):
         self.system_prompt = "Mock generator for testing"

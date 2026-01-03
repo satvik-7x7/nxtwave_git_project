@@ -12,28 +12,44 @@ license: mit
 
 # Coverage & Claims Copilot
 
-A fully local, auditable AI system that answers "Am I covered?" using only policy clauses — and refuses to hallucinate.
+A fully auditable AI system that answers "Am I covered?" using only policy clauses — and refuses to hallucinate.
+
+## 🚀 Quick Start
+
+1. **Get a free Hugging Face API token** (1000 requests/day, no credit card):
+   - Go to https://huggingface.co/settings/tokens
+   - Create a new token with "Read" access
+   - Copy the token
+
+2. **Upload your insurance policy PDF**
+
+3. **Paste your HF token** in the sidebar
+
+4. **Ask coverage questions** and get clause-cited answers!
 
 ## Features
 
-- 📄 **PDF Policy Ingestion**: Upload insurance policies and extract clause-level segments
-- 🔍 **Semantic Search**: Find relevant clauses using local embeddings
-- 🤖 **Local LLM**: No external API calls - runs entirely on the Space
-- ✅ **Validated Answers**: Every response is verified against source clauses
-- 🚫 **Hard Refusal**: Refuses to answer when evidence is insufficient
-
-## How to Use
-
-1. Upload your insurance policy PDF
-2. Ask a coverage question (e.g., "Is theft covered while traveling?")
-3. Receive a clause-cited, validated answer
+- 🤖 **Powered by Qwen2.5-72B** via HF Inference API (free tier)
+- 📄 **PDF Policy Ingestion**: Clause-level extraction
+- 🔍 **Semantic Search**: Find relevant clauses using embeddings
+- ✅ **Validated Answers**: Rule-based verification
+- 🚫 **Hard Refusal**: Refuses when evidence is insufficient
+- 🔒 **Auditable**: Every answer cites specific clauses
 
 ## Architecture
 
 ```
 Policy PDF → Clause Chunking → Embeddings → Vector Store
                                                 ↓
-User Query → Retrieval → Generator → Validator → Response
-                                          ↓
-                                    FAIL → Hard Refusal
+User Query → Retrieval → HF API (Qwen 72B) → Validator → Response
+                                                  ↓
+                                            FAIL → Hard Refusal
 ```
+
+## Tech Stack
+
+- **LLM**: Qwen2.5-72B-Instruct (via HF Inference API)
+- **Embeddings**: sentence-transformers (all-MiniLM-L6-v2)
+- **Vector Store**: ChromaDB
+- **PDF Processing**: PyMuPDF
+- **UI**: Streamlit

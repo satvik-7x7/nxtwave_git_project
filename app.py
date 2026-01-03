@@ -6,6 +6,7 @@ A fully local, auditable AI system for insurance policy analysis.
 
 import streamlit as st
 import json
+import os
 from pathlib import Path
 
 # Page configuration
@@ -229,11 +230,22 @@ def main():
     with st.sidebar:
         st.markdown("### ⚙️ Settings")
         
+        # HF API Token input
+        hf_token = st.text_input(
+            "🔑 Hugging Face API Token",
+            type="password",
+            value=st.session_state.get('hf_token', ''),
+            help="Get free token at https://huggingface.co/settings/tokens (1000 requests/day)"
+        )
+        if hf_token:
+            st.session_state.hf_token = hf_token
+            os.environ['HF_TOKEN'] = hf_token
+        
         # Mode selection
         use_mock = st.checkbox(
-            "Demo Mode (No GPU Required)",
+            "Demo Mode (keyword matching only)",
             value=st.session_state.use_mock,
-            help="Use mock LLM for testing without requiring GPU"
+            help="Use simple keyword matching instead of AI (no API token needed)"
         )
         st.session_state.use_mock = use_mock
         
