@@ -95,11 +95,8 @@ class CoveragePipeline:
                 from .validator import AnswerValidator
                 
                 self.generator = AnswerGenerator(model_name=self.model_name)
-                # Share model with validator for efficiency
-                self.validator = AnswerValidator(
-                    model=self.generator.model,
-                    tokenizer=self.generator.tokenizer
-                )
+                # Validator uses rule-based checks (no LLM needed)
+                self.validator = AnswerValidator()
             else:
                 from .generator import MockGenerator
                 from .validator import MockValidator

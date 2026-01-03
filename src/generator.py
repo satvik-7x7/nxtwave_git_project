@@ -2,6 +2,7 @@
 Generator Module
 
 LLM-based answer generator for coverage decisions.
+Optimized for CPU inference on HF Spaces.
 """
 
 import json
@@ -10,10 +11,10 @@ import os
 from typing import List, Optional
 from pathlib import Path
 
-# Try to import transformers, will fail gracefully if not installed
+# Try to import transformers
 try:
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+    from transformers import AutoModelForCausalLM, AutoTokenizer
     TRANSFORMERS_AVAILABLE = True
 except ImportError:
     TRANSFORMERS_AVAILABLE = False
@@ -22,26 +23,23 @@ except ImportError:
 class AnswerGenerator:
     """Generates coverage decisions using a local LLM."""
     
-    # Use 1.5B model for faster inference on CPU
-    # 7B is too slow without GPU
-    DEFAULT_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
+    # Use 0.5B model - smallest Qwen, fast on CPU
+    DEFAULT_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
     
-    def __init__(self, model_name: str = None, use_quantization: bool = True):
+    def __init__(self, model_name: str = None):
         """
         Initialize the generator with a local LLM.
         
         Args:
             model_name: Hugging Face model identifier
-            use_quantization: Whether to use 4-bit quantization
         """
         if not TRANSFORMERS_AVAILABLE:
             raise ImportError(
                 "transformers and torch are required. "
-                "Install with: pip install transformers torch accelerate bitsandbytes"
+                "Install with: pip install transformers torch"
             )
         
         self.model_name = model_name or self.DEFAULT_MODEL
-        self.use_quantization = use_quantization
         
         # Load system prompt
         prompt_path = Path(__file__).parent.parent / "prompts" / "generator_system.txt"
@@ -71,36 +69,36 @@ OUTPUT FORMAT (STRICT JSON ONLY):
 Remember: When in doubt, choose UNKNOWN. Never guess or infer."""
     
     def _load_model(self):
-        """Load the model and tokenizer."""
+        """Load the model and tokenizer optimized for CPU."""
         print(f"Loading model: {self.model_name}")
         
-        # Configure quantization if requested
-        if self.use_quantization:
-            quantization_config = BitsAndBytesConfig(
-                load_in_4bit=True,
-                bnb_4bit_compute_dtype=torch.float16,
-                bnb_4bit_use_double_quant=True,
-                bnb_4bit_quant_type="nf4"
-            )
+        # Detect device
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        print(f"Using device: {device}")
+        
+        # Load model - no quantization for CPU (doesn't help)
+        if device == "cuda":
             self.model = AutoModelForCausalLM.from_pretrained(
                 self.model_name,
-                quantization_config=quantization_config,
+                torch_dtype=torch.float16,
                 device_map="auto",
                 trust_remote_code=True
             )
         else:
+            # CPU: use float32 for stability, no device_map
             self.model = AutoModelForCausalLM.from_pretrained(
                 self.model_name,
-                device_map="auto",
-                torch_dtype=torch.float16,
+                torch_dtype=torch.float32,
                 trust_remote_code=True
             )
+            self.model = self.model.to(device)
         
         self.tokenizer = AutoTokenizer.from_pretrained(
             self.model_name,
             trust_remote_code=True
         )
         
+        self.device = device
         print("Model loaded successfully")
     
     def generate(self, query: str, formatted_clauses: str) -> dict:
@@ -128,14 +126,13 @@ Remember: When in doubt, choose UNKNOWN. Never guess or infer."""
         )
         
         # Tokenize
-        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.model.device)
+        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
         
         # Generate with deterministic settings
         with torch.no_grad():
             outputs = self.model.generate(
                 **inputs,
-                max_new_tokens=512,
-                temperature=0.0,  # Deterministic
+                max_new_tokens=300,
                 do_sample=False,
                 pad_token_id=self.tokenizer.eos_token_id
             )
@@ -176,20 +173,45 @@ class MockGenerator:
         self.system_prompt = "Mock generator for testing"
     
     def generate(self, query: str, formatted_clauses: str) -> dict:
-        """Return a mock response."""
-        # Simple keyword matching for demo
+        """Return a mock response based on keywords."""
         query_lower = query.lower()
+        clauses_lower = formatted_clauses.lower()
         
-        if "theft" in query_lower or "stolen" in query_lower:
-            if "covered" in formatted_clauses.lower() or "theft" in formatted_clauses.lower():
-                return {
-                    "decision": "COVERED",
-                    "reason": "Based on the policy clauses, theft coverage is provided.",
-                    "citations": ["1.1"]
-                }
+        # Extract clause IDs
+        clause_ids = re.findall(r'\[Clause ([^\]]+)\]', formatted_clauses)
+        
+        # Check for exclusions first
+        exclusion_keywords = ["not cover", "excluded", "does not", "exception"]
+        for keyword in exclusion_keywords:
+            if keyword in clauses_lower:
+                # Check if query topic is near exclusion
+                query_words = query_lower.split()
+                for word in query_words:
+                    if len(word) > 3 and word in clauses_lower:
+                        idx = clauses_lower.find(word)
+                        context = clauses_lower[max(0,idx-100):idx+100]
+                        if any(k in context for k in exclusion_keywords):
+                            return {
+                                "decision": "NOT_COVERED",
+                                "reason": f"The policy indicates this is excluded or not covered.",
+                                "citations": clause_ids[:2] if clause_ids else []
+                            }
+        
+        # Check for coverage
+        coverage_keywords = ["cover", "included", "protected", "insured", "pays for"]
+        for keyword in coverage_keywords:
+            if keyword in clauses_lower:
+                query_words = query_lower.split()
+                for word in query_words:
+                    if len(word) > 3 and word in clauses_lower:
+                        return {
+                            "decision": "COVERED",
+                            "reason": f"The policy clauses indicate this is covered.",
+                            "citations": clause_ids[:2] if clause_ids else []
+                        }
         
         return {
             "decision": "UNKNOWN",
             "reason": "Could not determine coverage from available clauses.",
-            "citations": []
+            "citations": clause_ids[:2] if clause_ids else []
         }
