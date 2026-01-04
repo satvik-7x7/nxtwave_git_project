@@ -2,6 +2,7 @@
 Database Module
 
 SQLite database for users, policies, and query logs.
+Uses HF Spaces persistent storage when available.
 """
 
 import sqlite3
@@ -11,20 +12,33 @@ from pathlib import Path
 from typing import Optional, List, Dict, Any
 
 
+def get_persistent_path(subpath: str = "") -> str:
+    """Get path that persists on HF Spaces."""
+    # HF Spaces provides persistent storage at /data
+    if os.path.exists("/data"):
+        base = "/data"
+    else:
+        base = "data"
+    
+    full_path = os.path.join(base, subpath)
+    os.makedirs(os.path.dirname(full_path) if subpath else full_path, exist_ok=True)
+    return full_path
+
+
 class Database:
     """SQLite database manager for persistence."""
     
-    def __init__(self, db_path: str = "data/app.db"):
+    def __init__(self, db_path: str = None):
         """
         Initialize database connection.
         
         Args:
             db_path: Path to SQLite database file
         """
-        self.db_path = db_path
+        self.db_path = db_path or get_persistent_path("app.db")
         
         # Ensure directory exists
-        os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         
         # Initialize database
         self._init_db()

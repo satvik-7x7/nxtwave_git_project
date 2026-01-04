@@ -57,7 +57,7 @@ class CoveragePipeline:
     """
     
     def __init__(self, 
-                 persist_directory: str = "data/vectorstore",
+                 persist_directory: str = None,
                  use_llm: bool = True,
                  model_name: str = None,
                  user_id: int = None):
@@ -70,7 +70,9 @@ class CoveragePipeline:
             model_name: Custom model name
             user_id: Current user ID for isolation
         """
-        self.persist_directory = persist_directory
+        # Use HF persistent path if not specified
+        from .db import get_persistent_path
+        self.persist_directory = persist_directory or get_persistent_path("vectorstore")
         self.use_llm = use_llm
         self.model_name = model_name
         self.user_id = user_id

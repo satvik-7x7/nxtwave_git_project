@@ -177,6 +177,8 @@ def show_login_page():
     col1, col2, col3 = st.columns([1, 2, 1])
     
     with col2:
+        st.info("ℹ️ **Note:** Login is per browser tab. Your account and data persist across sessions.")
+        
         st.markdown('<div class="result-card">', unsafe_allow_html=True)
         
         tab1, tab2 = st.tabs(["🔐 Login", "📝 Sign Up"])

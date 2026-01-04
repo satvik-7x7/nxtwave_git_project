@@ -2,6 +2,7 @@
 Storage Module
 
 File storage for policies and chunks with user isolation.
+Uses HF Spaces persistent storage when available.
 """
 
 import os
@@ -11,19 +12,25 @@ from pathlib import Path
 from typing import Optional, List, Dict
 
 from .pdf_processor import Clause
+from .db import get_persistent_path
 
 
 class Storage:
     """File storage manager with user isolation."""
     
-    def __init__(self, base_path: str = "data"):
+    def __init__(self, base_path: str = None):
         """
         Initialize storage.
         
         Args:
             base_path: Base directory for all storage
         """
-        self.base_path = Path(base_path)
+        # Use HF Spaces persistent storage if available
+        if base_path:
+            self.base_path = Path(base_path)
+        else:
+            self.base_path = Path(get_persistent_path(""))
+        
         self.policies_path = self.base_path / "policies"
         self.chunks_path = self.base_path / "chunks"
         
