@@ -1,15 +1,3 @@
----
-title: Coverage & Claims Copilot
-emoji: 🛡️
-colorFrom: indigo
-colorTo: purple
-sdk: streamlit
-sdk_version: 1.28.0
-app_file: app.py
-pinned: true
-license: mit
----
-
 # 🛡️ Coverage & Claims Copilot
 
 Auditable AI that answers "Am I covered?" using only policy clauses — refuses to hallucinate.
