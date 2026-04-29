@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>InsureAI — Offline</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+    min-height: 100vh; margin: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: white; text-align: center; padding: 1rem;
+  }
+  .card {
+    max-width: 420px; padding: 2rem;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 1rem; backdrop-filter: blur(10px);
+  }
+  h1 { margin: 0 0 0.5rem; font-size: 1.5rem; }
+  p { opacity: 0.85; margin: 0 0 1.5rem; }
+  button {
+    background: white; color: #1e40af; border: none;
+    padding: 0.75rem 1.5rem; border-radius: 0.5rem;
+    font-weight: 600; cursor: pointer; font-size: 1rem;
+  }
+  button:hover { background: #eff6ff; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>You're offline</h1>
+  <p>InsureAI needs an internet connection to access your policies and claims.</p>
+  <button onclick="location.reload()">Try again</button>
+</div>
+</body>
+</html>

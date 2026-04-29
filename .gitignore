@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+.env.local
+backend/data/
+backend/venv/
+venv/
+.venv/
+node_modules/
+.next/
+*.log
+.DS_Store
