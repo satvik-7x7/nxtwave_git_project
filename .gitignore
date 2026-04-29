@@ -1,12 +1,39 @@
+# Python cache
 __pycache__/
+*.py[cod]
+*$py.class
+*.pyo
 *.pyc
+
+# Environment files
 .env
 .env.local
-backend/data/
-backend/venv/
+
+# Virtual environments
 venv/
+env/
 .venv/
+backend/venv/
+
+# Node / Next.js
 node_modules/
 .next/
+
+# Data / generated
+backend/data/
+data/
+chroma_db/
+.cache/
+
+# Logs
 *.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
 .DS_Store
+Thumbs.db
